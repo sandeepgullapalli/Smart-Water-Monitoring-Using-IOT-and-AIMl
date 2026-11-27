@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AquaSense AI — Industrial Smart Water Quality Monitoring Platform</title>
+  
+  <!-- Font Awesome & Lucide Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Leaflet CSS for Node Map -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+
+  <!-- ================= AUTHENTICATION GATEWAY ================= -->
+  <div id="auth-screen" class="auth-fullscreen">
+    <div class="auth-box">
+      <!-- Brand & Security Header -->
+      <div class="auth-brand">
+        <div class="brand-logo" style="width: 54px; height: 54px; font-size: 26px;">
+          <i class="fa-solid fa-droplet"></i>
+        </div>
+        <div>
+          <div class="brand-title" style="font-size: 1.7rem;">AQUASENSE AI</div>
+          <div class="brand-tagline">Industrial SCADA & AI Water Quality Platform</div>
+        </div>
+      </div>
+
+      <div class="auth-badge-row">
+        <span class="auth-pill"><i class="fa-solid fa-shield-halved"></i> Role-Based Access Control</span>
+        <span class="auth-pill"><i class="fa-solid fa-lock"></i> SHA-256 Authentication</span>
+        <span class="auth-pill"><i class="fa-solid fa-database"></i> SQLite Audit Log</span>
+      </div>
+
+      <!-- Auth Container Card -->
+      <div class="glass-card auth-container-card">
+        <!-- Auth Tabs -->
+        <div class="auth-tab-bar">
+          <button class="auth-tab-btn active" id="tab-btn-signin" onclick="switchAuthTab('signin')">
+            <i class="fa-solid fa-right-to-bracket"></i> Sign In
+          </button>
+          <button class="auth-tab-btn" id="tab-btn-roles" onclick="switchAuthTab('roles')">
+            <i class="fa-solid fa-bolt"></i> 1-Click Roles
+          </button>
+          <button class="auth-tab-btn" id="tab-btn-register" onclick="switchAuthTab('register')">
+            <i class="fa-solid fa-user-plus"></i> Create User
+          </button>
+        </div>
+
+        <!-- Alert Notification Banner -->
+        <div id="auth-status-alert" class="auth-alert" style="display: none;"></div>
+
+        <!-- TAB 1: SIGN IN -->
+        <div id="auth-tab-signin" class="auth-tab-panel">
+          <form onsubmit="handleAuthSubmit(event)">
+            <div class="auth-form-group">
+              <label class="auth-label"><i class="fa-solid fa-user"></i> Username</label>
+              <input type="text" id="auth-login-username" class="auth-input" placeholder="e.g. admin, engineer, operator" required autocomplete="username">
+            </div>
+
+            <div class="auth-form-group">
+              <label class="auth-label"><i class="fa-solid fa-lock"></i> Password</label>
+              <div style="position: relative;">
+                <input type="password" id="auth-login-password" class="auth-input" placeholder="Enter password" required autocomplete="current-password" style="padding-right: 44px;">
+                <button type="button" onclick="togglePasswordVisibility('auth-login-password', this)" class="btn-pwd-eye" title="Show/Hide Password">
+                  <i class="fa-solid fa-eye"></i>
+                </button>
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary" id="auth-submit-btn" style="width: 100%; justify-content: center; padding: 13px; font-size: 0.95rem; margin-top: 14px;">
+              <i class="fa-solid fa-arrow-right-to-bracket"></i> Authenticate & Unlock Dashboard
+            </button>
+          </form>
+        </div>
+
+        <!-- TAB 2: ONE-CLICK QUICK ROLES -->
+        <div id="auth-tab-roles" class="auth-tab-panel" style="display: none;">
+          <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 12px;">
+            Tap any authorized role to authenticate immediately on mobile or tablet:
+          </p>
+          <div class="demo-grid" id="auth-quick-roles-container">
+            <!-- Populated dynamically by app.js -->
+          </div>
+        </div>
+
+        <!-- TAB 3: CREATE USER -->
+        <div id="auth-tab-register" class="auth-tab-panel" style="display: none;">
+          <form onsubmit="handleRegisterSubmit(event)">
+            <div class="auth-form-group">
+              <label class="auth-label"><i class="fa-solid fa-user"></i> Username</label>
+              <input type="text" id="reg-username" class="auth-input" placeholder="Choose a username" required>
+            </div>
+            <div class="auth-form-group">
+              <label class="auth-label"><i class="fa-solid fa-id-badge"></i> Full Name</label>
+              <input type="text" id="reg-fullname" class="auth-input" placeholder="e.g. Alex Rivera" required>
+            </div>
+            <div class="auth-form-group">
+              <label class="auth-label"><i class="fa-solid fa-briefcase"></i> Plant Role & Permissions</label>
+              <select id="reg-role" class="auth-input" style="background: rgba(15, 23, 42, 0.95);">
+                <option value="operator">Plant Operator (Valves & Actuators)</option>
+                <option value="analyst">AI / Quality Specialist (ML Models & Data)</option>
+                <option value="admin">Plant Supervisor (Full Administrative Access)</option>
+                <option value="viewer">Regulatory Auditor (Read-Only Stream)</option>
+              </select>
+            </div>
+            <div class="auth-form-group">
+              <label class="auth-label"><i class="fa-solid fa-lock"></i> Password</label>
+              <input type="password" id="reg-password" class="auth-input" placeholder="Create a password" required>
+            </div>
+            <button type="submit" class="btn btn-primary" id="reg-submit-btn" style="width: 100%; justify-content: center; padding: 13px; margin-top: 10px;">
+              <i class="fa-solid fa-user-check"></i> Register & Enter System
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Footer Info -->
+      <div class="auth-footer-note">
+        <span>AquaSense AI v4.2 • Protected Industrial SCADA System Gateway</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MAIN DASHBOARD (Gated behind Authentication) ================= -->
+  <div id="dashboard-wrapper" style="display: none;">
+
+  <!-- App Header -->
+  <header class="app-header">
+    <div class="brand-container">
+      <div class="brand-logo">
+        <i class="fa-solid fa-droplet"></i>
+      </div>
+      <div>
+        <div class="brand-title">AQUASENSE AI</div>
+        <div class="brand-tagline">Industrial IoT & AI Water Monitoring Platform</div>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <div class="badge-live">
+        <div class="pulse-dot"></div>
+        LIVE IoT STREAM
+      </div>
+
+      <!-- User Profile & RBAC Indicator -->
+      <div class="user-chip" id="header-user-chip" title="Current authenticated operator">
+        <i class="fa-solid fa-user-shield"></i>
+        <span id="header-user-name">User</span>
+        <span class="user-role-badge role-admin" id="header-user-role">OPERATOR</span>
+      </div>
+
+      <button class="btn btn-danger" onclick="handleLogout()" id="header-logout-btn" title="Sign out of plant core">
+        <i class="fa-solid fa-power-off"></i> Logout
+      </button>
+
+      <button class="btn btn-glass" onclick="openQRModal()" title="View remote LAN or public access QR code">
+        <i class="fa-solid fa-mobile-screen-button"></i> Share / QR
+      </button>
+
+      <button class="btn btn-glass" onclick="downloadPdfReport()">
+        <i class="fa-solid fa-file-pdf"></i> Export PDF
+      </button>
+
+      <button class="btn btn-primary" onclick="openTab('tab-anomaly')">
+        <i class="fa-solid fa-triangle-exclamation"></i> Anomaly Controls
+      </button>
+    </div>
+  </header>
+
+  <!-- Navigation Tabs -->
+  <nav class="nav-tabs-container">
+    <div class="nav-tab active" onclick="switchTab('tab-overview', this)">
+      <i class="fa-solid fa-chart-line"></i> Live Telemetry & AI Status
+    </div>
+    <div class="nav-tab" onclick="switchTab('tab-nodes', this)">
+      <i class="fa-solid fa-network-wired"></i> Plant Network & GIS Map
+    </div>
+    <div class="nav-tab" onclick="switchTab('tab-ml', this)">
+      <i class="fa-solid fa-brain"></i> AI / ML Intelligence Model
+    </div>
+    <div class="nav-tab" onclick="switchTab('tab-dataset', this)">
+      <i class="fa-solid fa-database"></i> Industrial Dataset Explorer
+    </div>
+    <div class="nav-tab" onclick="switchTab('tab-actuators', this)">
+      <i class="fa-solid fa-sliders"></i> IoT Actuators & Valve Controls
+    </div>
+    <div class="nav-tab" onclick="switchTab('tab-anomaly', this)">
+      <i class="fa-solid fa-flask-vial"></i> Anomaly Simulation Lab
+    </div>
+  </nav>
+
+  <!-- Main Content Wrapper -->
+  <main class="main-wrapper">
+
+    <!-- Hero Facility Banner -->
+    <div class="hero-banner">
+      <img src="./aquasense_hero.jpg" alt="Industrial Facility" class="hero-bg-img">
+      <div class="hero-overlay">
+        <h1 class="hero-h1">Treatment Facility Alpha — Real-Time IoT Core</h1>
+        <p class="hero-desc">
+          Continuous multi-sensor telemetry running Machine Learning potability classification, Isolation Forest chemical anomaly detection, and automated solenoid safety lockouts.
+        </p>
+      </div>
+    </div>
+
+    <!-- Node Selector Strip -->
+    <div class="node-selector-bar" id="node-chips-container">
+      <!-- Node Chips injected dynamically via app.js -->
+    </div>
+
+    <!-- TAB 1: Live Telemetry & AI Status -->
+    <div id="tab-overview" class="tab-content active">
+      
+      <!-- AI Prediction Hero Box -->
+      <div class="ai-hero-box" id="ai-hero-box">
+        <div>
+          <div style="font-size: 0.8rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700; margin-bottom: 6px;">
+            AI REAL-TIME POTABILITY DIAGNOSTIC
+          </div>
+          <div class="ai-status-pill safe" id="ai-status-pill">
+            <i class="fa-solid fa-circle-check"></i> POTABLE / SAFE FOR CONSUMPTION
+          </div>
+        </div>
+
+        <div style="display: flex; gap: 32px; flex-wrap: wrap;">
+          <div>
+            <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Water Quality Index (WQI)</div>
+            <div style="font-family: var(--font-mono); font-size: 1.8rem; font-weight: 800; color: var(--primary-cyan);" id="wqi-value-display">
+              88.4 / 100
+            </div>
+          </div>
+
+          <div>
+            <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">AI Safety Confidence</div>
+            <div style="font-family: var(--font-mono); font-size: 1.8rem; font-weight: 800; color: #fff;" id="ai-confidence-display">
+              96.2%
+            </div>
+          </div>
+
+          <div>
+            <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Anomaly Status</div>
+            <div style="font-family: var(--font-mono); font-size: 1.1rem; font-weight: 700; color: var(--status-emerald);" id="anomaly-status-display">
+              NOMINAL (0.04)
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Telemetry KPI Grid (8 Key Parameters) -->
+      <div class="grid-4" id="kpi-grid">
+        <!-- KPI Cards rendered by JS -->
+      </div>
+
+      <!-- Dynamic Charts Row -->
+      <div class="grid-main">
+        <!-- Live Parameter History Chart -->
+        <div class="glass-card">
+          <div class="card-title-row">
+            <div class="card-title">
+              <i class="fa-solid fa-chart-area"></i> Real-Time Telemetry Stream (pH & Turbidity)
+            </div>
+            <div style="font-size: 0.75rem; color: var(--text-dim);" id="stream-clock">Updated just now</div>
+          </div>
+          <div style="height: 300px; position: relative;">
+            <canvas id="telemetryChart"></canvas>
+          </div>
+        </div>
+
+        <!-- 24-Hour AI WQI Predictive Forecast -->
+        <div class="glass-card">
+          <div class="card-title-row">
+            <div class="card-title">
+              <i class="fa-solid fa-wand-magic-sparkles"></i> 24h WQI Predictive AI Trend
+            </div>
+          </div>
+          <div style="height: 300px; position: relative;">
+            <canvas id="forecastChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- TAB 2: Plant Network & GIS Map -->
+    <div id="tab-nodes" class="tab-content">
+      <div class="glass-card" style="margin-bottom: 24px;">
+        <div class="card-title-row">
+          <div class="card-title">
+            <i class="fa-solid fa-map-location-dot"></i> Geographical IoT Sensor Node Topology
+          </div>
+          <div style="font-size: 0.8rem; color: var(--text-muted);">5 Operational Nodes Online</div>
+        </div>
+        <div id="node-map"></div>
+      </div>
+    </div>
+
+    <!-- TAB 3: AI / ML Intelligence Model -->
+    <div id="tab-ml" class="tab-content">
+      <!-- Model Metrics Cards -->
+      <div class="grid-4">
+        <div class="glass-card kpi-card success">
+          <div class="kpi-label">CLASSIFIER ACCURACY</div>
+          <div class="kpi-val" id="ml-acc">94.8%</div>
+          <div class="kpi-subtext">Random Forest (120 Trees)</div>
+        </div>
+        <div class="glass-card kpi-card">
+          <div class="kpi-label">PRECISION</div>
+          <div class="kpi-val" id="ml-prec">92.4%</div>
+          <div class="kpi-subtext">Potability True Positive Rate</div>
+        </div>
+        <div class="glass-card kpi-card">
+          <div class="kpi-label">RECALL SCORE</div>
+          <div class="kpi-val" id="ml-rec">91.7%</div>
+          <div class="kpi-subtext">Hazardous Sample Capture</div>
+        </div>
+        <div class="glass-card kpi-card">
+          <div class="kpi-label">ISOLATION FOREST ANOMALY</div>
+          <div class="kpi-val" style="color: var(--primary-cyan);">6% Contam</div>
+          <div class="kpi-subtext">Spill & Fault Detection</div>
+        </div>
+      </div>
+
+      <div class="grid-main">
+        <!-- Feature Importance Chart -->
+        <div class="glass-card">
+          <div class="card-title-row">
+            <div class="card-title">
+              <i class="fa-solid fa-chart-bar"></i> Feature Importance (Random Forest Weightings)
+            </div>
+            <button class="btn btn-primary" onclick="retrainMLModel()">
+              <i class="fa-solid fa-rotate-right"></i> Retrain Model Live
+            </button>
+          </div>
+          <div style="height: 320px; position: relative;">
+            <canvas id="featureChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Interactive AI Simulator -->
+        <div class="glass-card">
+          <div class="card-title-row">
+            <div class="card-title">
+              <i class="fa-solid fa-calculator"></i> Manual Parameter AI Test Bench
+            </div>
+          </div>
+          <form id="sim-form" onsubmit="runCustomAiPrediction(event)">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px;">
+              <div>
+                <label style="font-size: 0.75rem; color: var(--text-muted);">pH (3.5 - 11.5)</label>
+                <input type="number" step="0.1" id="sim-ph" value="7.2" class="btn-glass" style="width: 100%; padding: 8px;">
+              </div>
+              <div>
+                <label style="font-size: 0.75rem; color: var(--text-muted);">Turbidity (NTU)</label>
+                <input type="number" step="0.1" id="sim-turb" value="2.1" class="btn-glass" style="width: 100%; padding: 8px;">
+              </div>
+              <div>
+                <label style="font-size: 0.75rem; color: var(--text-muted);">TDS / Solids (ppm)</label>
+                <input type="number" step="100" id="sim-solids" value="18000" class="btn-glass" style="width: 100%; padding: 8px;">
+              </div>
+              <div>
+                <label style="font-size: 0.75rem; color: var(--text-muted);">Chloramines (ppm)</label>
+                <input type="number" step="0.1" id="sim-chlor" value="4.5" class="btn-glass" style="width: 100%; padding: 8px;">
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center;">
+              Run Instant AI Evaluation
+            </button>
+          </form>
+
+          <div id="sim-result-box" style="margin-top: 16px; padding: 14px; background: rgba(0,0,0,0.3); border-radius: 10px; display: none;">
+            <!-- Sim results injected here -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 4: Industrial Dataset Explorer -->
+    <div id="tab-dataset" class="tab-content">
+      <div class="glass-card">
+        <div class="card-title-row">
+          <div class="card-title">
+            <i class="fa-solid fa-table"></i> Kaggle Industrial Water Potability Dataset (2,500 Samples)
+          </div>
+          <div style="display: flex; gap: 10px;">
+            <label class="btn btn-glass" style="cursor: pointer;">
+              <i class="fa-solid fa-upload"></i> Upload Custom CSV
+              <input type="file" id="csv-file-input" accept=".csv" onchange="uploadCsvDataset(event)" style="display: none;">
+            </label>
+          </div>
+        </div>
+
+        <div class="data-table-container">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>pH</th>
+                <th>Hardness</th>
+                <th>TDS (Solids)</th>
+                <th>Chloramines</th>
+                <th>Sulfate</th>
+                <th>Conductivity</th>
+                <th>Organic C</th>
+                <th>Trihalomethane</th>
+                <th>Turbidity</th>
+                <th>Potability Status</th>
+              </tr>
+            </thead>
+            <tbody id="dataset-tbody">
+              <!-- Rendered dynamically -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 5: IoT Actuator Controls -->
+    <div id="tab-actuators" class="tab-content">
+      <div class="glass-card">
+        <div class="card-title-row">
+          <div class="card-title">
+            <i class="fa-solid fa-gears"></i> Industrial Solenoid Valves & Dosing Pumps
+          </div>
+        </div>
+        
+        <div class="grid-4" id="actuators-grid">
+          <!-- Actuator Controls rendered dynamically -->
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 6: Anomaly Simulation Lab -->
+    <div id="tab-anomaly" class="tab-content">
+      <div class="glass-card">
+        <div class="card-title-row">
+          <div class="card-title">
+            <i class="fa-solid fa-flask"></i> Industrial Anomaly & Chemical Leak Simulator
+          </div>
+        </div>
+        <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 20px;">
+          Inject real-time synthetic fault telemetry into selected node to evaluate AI Isolation Forest response and automated safety cutoffs.
+        </p>
+
+        <div class="anomaly-btn-grid">
+          <button class="btn btn-danger" onclick="triggerAnomaly('ACID_SPILL')">
+            <i class="fa-solid fa-vial-circle-check"></i> Inject Acid Spill (Low pH)
+          </button>
+          <button class="btn btn-danger" onclick="triggerAnomaly('HIGH_TURBIDITY')">
+            <i class="fa-solid fa-smog"></i> Inject Mud Contamination (Turbidity Spike)
+          </button>
+          <button class="btn btn-danger" onclick="triggerAnomaly('CHEMICAL_SPILL')">
+            <i class="fa-solid fa-biohazard"></i> Inject Toxic Trihalomethane Spill
+          </button>
+          <button class="btn btn-danger" onclick="triggerAnomaly('SENSOR_DRIFT')">
+            <i class="fa-solid fa-screwdriver-wrench"></i> Inject Sensor Calibration Fault
+          </button>
+          <button class="btn btn-primary" onclick="triggerAnomaly(null)">
+            <i class="fa-solid fa-rotate-left"></i> Clear Anomaly (Normal Operations)
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Multi-Device / Cross-Device Access Modal -->
+  <div class="modal-overlay" id="qr-modal">
+    <div class="modal-card">
+      <button onclick="closeQRModal()" style="position: absolute; top: 16px; right: 16px; background: none; border: none; color: var(--text-muted); font-size: 1.2rem; cursor: pointer;">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+
+      <div style="font-family: var(--font-heading); font-size: 1.4rem; font-weight: 800; color: #fff;">
+        <i class="fa-solid fa-qrcode" style="color: var(--primary-cyan);"></i> Access on Mobile / Other Devices
+      </div>
+      <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 8px;">
+        Scan this QR Code with any smartphone, tablet, or secondary laptop on the same Wi-Fi network to open the website directly!
+      </p>
+
+      <img id="modal-qr-img" src="" alt="QR Code" class="qr-code-img">
+
+      <div>
+        <div style="font-size: 0.75rem; color: var(--text-muted);">DIRECT LAN URL:</div>
+        <div class="ip-badge" id="modal-lan-url">http://192.168.x.x:8000</div>
+      </div>
+
+      <p style="font-size: 0.75rem; color: var(--text-dim); margin-top: 14px;">
+        Ensure your phone or target device is connected to the same Wi-Fi router.
+      </p>
+    </div>
+  </div>
+
+  </div> <!-- /#dashboard-wrapper -->
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <!-- App JS -->
+  <script src="./app.js"></script>
+</body>
+</html>
